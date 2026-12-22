@@ -1,0 +1,28 @@
+name: Przycinanie EPG
+
+on:
+  schedule:
+    # Co 6 godzin (minuta 23, żeby nie bić się o zasoby o pełnej godzinie).
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  trim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pobierz EPG z epg.ovh i przytnij do 36 godzin
+        run: python3 trim_epg.py
+
+      - name: Wystaw przycięty plik w wydaniu „epg”
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view epg >/dev/null 2>&1 || gh release create epg \
+            --title "EPG — przycięty przewodnik (36 h)" \
+            --notes "Plik epg-24h.xml.gz odświeżany automatycznie co 6 godzin z pełnego przewodnika epg.ovh."
+          gh release upload epg epg-24h.xml.gz --clobber
